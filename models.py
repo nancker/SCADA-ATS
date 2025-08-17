@@ -4,6 +4,7 @@ from sqlalchemy import JSON
 
 class BACnetDevice(db.Model):
     """Model for storing discovered BACnet devices"""
+    __tablename__ = 'bacnet_device'
     id = db.Column(db.Integer, primary_key=True)
     device_id = db.Column(db.Integer, nullable=False, unique=True)
     name = db.Column(db.String(100), nullable=False)
@@ -22,6 +23,7 @@ class BACnetDevice(db.Model):
 
 class BACnetObject(db.Model):
     """Model for storing BACnet objects from devices"""
+    __tablename__ = 'bacnet_object'
     id = db.Column(db.Integer, primary_key=True)
     device_id = db.Column(db.Integer, db.ForeignKey('bacnet_device.id'), nullable=False)
     object_type = db.Column(db.String(50), nullable=False)
@@ -39,6 +41,7 @@ class BACnetObject(db.Model):
 
 class DeviceLog(db.Model):
     """Model for logging device operations"""
+    __tablename__ = 'device_log'
     id = db.Column(db.Integer, primary_key=True)
     device_id = db.Column(db.Integer, db.ForeignKey('bacnet_device.id'))
     object_id = db.Column(db.Integer, db.ForeignKey('bacnet_object.id'))
@@ -54,6 +57,7 @@ class DeviceLog(db.Model):
 
 class NetworkConfig(db.Model):
     """Model for storing network configuration"""
+    __tablename__ = 'network_config'
     id = db.Column(db.Integer, primary_key=True)
     network_range = db.Column(db.String(50), nullable=False)  # e.g., "192.168.1.0/24"
     is_active = db.Column(db.Boolean, default=True)
@@ -62,6 +66,7 @@ class NetworkConfig(db.Model):
 
 class PollingConfig(db.Model):
     """Model for storing polling configuration"""
+    __tablename__ = 'polling_config'
     id = db.Column(db.Integer, primary_key=True)
     device_id = db.Column(db.Integer, db.ForeignKey('bacnet_device.id'))
     object_id = db.Column(db.Integer, db.ForeignKey('bacnet_object.id'))

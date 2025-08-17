@@ -30,17 +30,22 @@ app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {
 db.init_app(app)
 socketio = SocketIO(app, cors_allowed_origins="*", logger=True, engineio_logger=True)
 
+# Initialize BACnet service variable
+bacnet_service = None
+
 with app.app_context():
-    # Import models and routes
+    # Import models first
     import models
+    
+    # Import and initialize BACnet service
+    from bacnet_service import BACnetService
+    bacnet_service = BACnetService(socketio, db)
+    
+    # Now import routes (after bacnet_service is available)
     import routes
     
     # Create all tables
     db.create_all()
-
-# Import and initialize BACnet service
-from bacnet_service import BACnetService
-bacnet_service = BACnetService(socketio, db)
 
 # Start BACnet service
 import threading
