@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - BACnet Server{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>
+                <i class="fas fa-tachometer-alt"></i>
+                Dashboard
+            </h1>
+            <div>
+                <button class="btn btn-primary" id="startDiscovery">
+                    <i class="fas fa-search"></i> Start Discovery
+                </button>
+                <button class="btn btn-outline-secondary" id="refreshDevices">
+                    <i class="fas fa-sync"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card stats-card text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="stats-number" id="totalDevices">{{ total_devices }}</div>
+                        <div class="stats-label">Total Devices</div>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-server fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="stats-number" id="onlineDevices">{{ online_devices }}</div>
+                        <div class="stats-label">Online Devices</div>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-wifi fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="stats-number" id="totalObjects">{{ total_objects }}</div>
+                        <div class="stats-label">Total Objects</div>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-cubes fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3 col-sm-6 mb-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <div class="stats-number real-time-indicator">Live</div>
+                        <div class="stats-label">System Status</div>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-heartbeat fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Main Content Row -->
+<div class="row">
+    <!-- Devices List -->
+    <div class="col-lg-8 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list"></i>
+                    Recent Devices
+                </h5>
+            </div>
+            <div class="card-body">
+                <div id="devicesList" class="list-group list-group-flush">
+                    <div class="text-center text-muted py-3">
+                        <i class="fas fa-spinner fa-spin"></i>
+                        Loading devices...
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="col-lg-4 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-history"></i>
+                    Recent Activity
+                </h5>
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                {% if recent_logs %}
+                    {% for log in recent_logs %}
+                    <div class="mb-2 pb-2 border-bottom">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <small class="text-muted">
+                                    {{ log.timestamp.strftime('%H:%M:%S') }}
+                                </small>
+                                <div class="fw-bold">
+                                    {% if log.success %}
+                                        <i class="fas fa-check-circle text-success"></i>
+                                    {% else %}
+                                        <i class="fas fa-exclamation-triangle text-danger"></i>
+                                    {% endif %}
+                                    {{ log.operation.title() }}
+                                </div>
+                                <div class="text-muted small">
+                                    {{ log.device.name if log.device else 'Unknown Device' }}
+                                    {% if log.bacnet_object %}
+                                        - {{ log.bacnet_object.object_name }}
+                                    {% endif %}
+                                </div>
+                                {% if log.old_value and log.new_value %}
+                                <div class="small">
+                                    {{ log.old_value }} → {{ log.new_value }}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="text-center text-muted">
+                        <i class="fas fa-inbox"></i>
+                        <p class="mt-2">No recent activity</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Real-time Charts Row -->
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-thermometer-half"></i>
+                    Temperature Monitoring
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="temperatureChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-tint"></i>
+                    Humidity Monitoring
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="humidityChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Status -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle"></i>
+                    System Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>BACnet Configuration</h6>
+                        <ul class="list-unstyled">
+                            <li><strong>Device ID:</strong> 999</li>
+                            <li><strong>Port:</strong> 47808</li>
+                            <li><strong>Protocol Version:</strong> 1.22</li>
+                            <li><strong>Auto Discovery:</strong> 
+                                <span class="badge bg-success">Enabled</span>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Polling Configuration</h6>
+                        <ul class="list-unstyled">
+                            <li><strong>Default Interval:</strong> 30 seconds</li>
+                            <li><strong>Auto Polling:</strong> 
+                                <span class="badge bg-success">Enabled</span>
+                            </li>
+                            <li><strong>Max Concurrent:</strong> 10 requests</li>
+                            <li><strong>Real-time Updates:</strong> 
+                                <span class="badge bg-success">Active</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

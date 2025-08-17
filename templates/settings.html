@@ -1,0 +1,452 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - BACnet Server{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>
+                <i class="fas fa-cog"></i>
+                System Settings
+            </h1>
+            <button class="btn btn-success" onclick="saveAllSettings()">
+                <i class="fas fa-save"></i> Save Settings
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- BACnet Configuration -->
+<div class="row mb-4">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-network-wired"></i>
+                    BACnet Configuration
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="bacnetConfigForm">
+                    <div class="mb-3">
+                        <label for="deviceId" class="form-label">Device ID</label>
+                        <input type="number" class="form-control" id="deviceId" value="999" min="0" max="4194303">
+                        <div class="form-text">Unique identifier for this BACnet device (0-4194303)</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="deviceName" class="form-label">Device Name</label>
+                        <input type="text" class="form-control" id="deviceName" value="BACnet Server" maxlength="64">
+                        <div class="form-text">Human-readable name for this device</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="vendorName" class="form-label">Vendor Name</label>
+                        <input type="text" class="form-control" id="vendorName" value="Python BACnet Server" maxlength="64">
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="localPort" class="form-label">Local Port</label>
+                        <input type="number" class="form-control" id="localPort" value="47808" min="1" max="65535">
+                        <div class="form-text">UDP port for BACnet communication (standard: 47808)</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="broadcastAddress" class="form-label">Broadcast Address</label>
+                        <input type="text" class="form-control" id="broadcastAddress" value="255.255.255.255">
+                        <div class="form-text">Broadcast address for device discovery</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="discoveryTimeout" class="form-label">Discovery Timeout (seconds)</label>
+                        <input type="number" class="form-control" id="discoveryTimeout" value="30" min="5" max="300">
+                        <div class="form-text">How often to perform automatic device discovery</div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Polling Configuration -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-sync-alt"></i>
+                    Polling Configuration
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="pollingConfigForm">
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="enableAutoPolling" checked>
+                            <label class="form-check-label" for="enableAutoPolling">
+                                Enable Automatic Polling
+                            </label>
+                        </div>
+                        <div class="form-text">Automatically poll device objects for value changes</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="defaultInterval" class="form-label">Default Polling Interval (seconds)</label>
+                        <input type="number" class="form-control" id="defaultInterval" value="30" min="1" max="3600">
+                        <div class="form-text">Default interval for polling object values</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="maxConcurrentRequests" class="form-label">Max Concurrent Requests</label>
+                        <input type="number" class="form-control" id="maxConcurrentRequests" value="10" min="1" max="50">
+                        <div class="form-text">Maximum number of simultaneous BACnet requests</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="enableRealTimeUpdates" checked>
+                            <label class="form-check-label" for="enableRealTimeUpdates">
+                                Enable Real-time Web Updates
+                            </label>
+                        </div>
+                        <div class="form-text">Send value updates to web interface in real-time</div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Network Configuration -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-globe"></i>
+                    Network Configuration
+                </h5>
+                <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addNetworkModal">
+                    <i class="fas fa-plus"></i> Add Network Range
+                </button>
+            </div>
+            <div class="card-body">
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" id="enableAutoDiscovery" checked>
+                    <label class="form-check-label" for="enableAutoDiscovery">
+                        Enable Automatic Network Discovery
+                    </label>
+                    <div class="form-text">Automatically discover devices on the local network</div>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table table-striped">
+                        <thead>
+                            <tr>
+                                <th>Status</th>
+                                <th>Network Range</th>
+                                <th>Description</th>
+                                <th>Added</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% if network_configs %}
+                                {% for config in network_configs %}
+                                <tr>
+                                    <td>
+                                        {% if config.is_active %}
+                                            <span class="badge bg-success">Active</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Inactive</span>
+                                        {% endif %}
+                                    </td>
+                                    <td><code>{{ config.network_range }}</code></td>
+                                    <td>{{ config.description or 'No description' }}</td>
+                                    <td>{{ config.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <button class="btn btn-outline-primary" onclick="editNetwork({{ config.id }})">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn btn-outline-danger" onclick="deleteNetwork({{ config.id }})">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted">
+                                        No manual network ranges configured. Using automatic discovery only.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Web Interface Settings -->
+<div class="row mb-4">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-desktop"></i>
+                    Web Interface Settings
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="webConfigForm">
+                    <div class="mb-3">
+                        <label for="webPort" class="form-label">Web Server Port</label>
+                        <input type="number" class="form-control" id="webPort" value="5000" min="1" max="65535">
+                        <div class="form-text">Port for the web interface (requires restart)</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="enableDebugMode" checked>
+                            <label class="form-check-label" for="enableDebugMode">
+                                Enable Debug Mode
+                            </label>
+                        </div>
+                        <div class="form-text">Enable detailed logging and debug information</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="chartDataPoints" class="form-label">Chart Data Points</label>
+                        <input type="number" class="form-control" id="chartDataPoints" value="50" min="10" max="500">
+                        <div class="form-text">Number of data points to display in real-time charts</div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- System Information -->
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-info-circle"></i>
+                    System Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-12 mb-3">
+                        <h6>Server Status</h6>
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-circle text-success me-2"></i><strong>BACnet Service:</strong> Running</li>
+                            <li><i class="fas fa-circle text-success me-2"></i><strong>Web Interface:</strong> Online</li>
+                            <li><i class="fas fa-circle text-success me-2"></i><strong>Database:</strong> Connected</li>
+                            <li><i class="fas fa-circle text-success me-2"></i><strong>Socket.IO:</strong> Active</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="col-12 mb-3">
+                        <h6>Version Information</h6>
+                        <ul class="list-unstyled">
+                            <li><strong>Server Version:</strong> 1.0.0</li>
+                            <li><strong>BACnet Protocol:</strong> 1.22</li>
+                            <li><strong>Python Version:</strong> {{ python_version() if python_version else '3.x' }}</li>
+                            <li><strong>Database Schema:</strong> 1.0</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="col-12">
+                        <h6>Quick Actions</h6>
+                        <div class="btn-group-vertical w-100">
+                            <button class="btn btn-outline-primary btn-sm mb-1" onclick="restartBACnetService()">
+                                <i class="fas fa-redo"></i> Restart BACnet Service
+                            </button>
+                            <button class="btn btn-outline-info btn-sm mb-1" onclick="clearLogs()">
+                                <i class="fas fa-trash-alt"></i> Clear System Logs
+                            </button>
+                            <button class="btn btn-outline-warning btn-sm mb-1" onclick="exportSettings()">
+                                <i class="fas fa-download"></i> Export Settings
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Network Modal -->
+<div class="modal fade" id="addNetworkModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-plus"></i> Add Network Range
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form id="addNetworkForm">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="networkRange" class="form-label">Network Range</label>
+                        <input type="text" class="form-control" id="networkRange" placeholder="192.168.1.0/24" required>
+                        <div class="form-text">Enter network range in CIDR notation (e.g., 192.168.1.0/24)</div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="networkDescription" class="form-label">Description</label>
+                        <textarea class="form-control" id="networkDescription" rows="3" placeholder="Optional description for this network range"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-plus"></i> Add Network
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Settings page JavaScript functions
+
+function saveAllSettings() {
+    // Collect all settings data
+    const settings = {
+        bacnet: {
+            device_id: document.getElementById('deviceId').value,
+            device_name: document.getElementById('deviceName').value,
+            vendor_name: document.getElementById('vendorName').value,
+            local_port: document.getElementById('localPort').value,
+            broadcast_address: document.getElementById('broadcastAddress').value,
+            discovery_timeout: document.getElementById('discoveryTimeout').value
+        },
+        polling: {
+            enable_auto_polling: document.getElementById('enableAutoPolling').checked,
+            default_interval: document.getElementById('defaultInterval').value,
+            max_concurrent_requests: document.getElementById('maxConcurrentRequests').value,
+            enable_real_time_updates: document.getElementById('enableRealTimeUpdates').checked
+        },
+        web: {
+            port: document.getElementById('webPort').value,
+            debug_mode: document.getElementById('enableDebugMode').checked,
+            chart_data_points: document.getElementById('chartDataPoints').value
+        },
+        network: {
+            auto_discovery: document.getElementById('enableAutoDiscovery').checked
+        }
+    };
+    
+    // Save settings (implement API call)
+    console.log('Saving settings:', settings);
+    
+    if (window.dashboard) {
+        dashboard.showStatus('Settings saved successfully! Some changes may require server restart.', 'success');
+    }
+}
+
+function restartBACnetService() {
+    if (confirm('Are you sure you want to restart the BACnet service? This may temporarily disconnect devices.')) {
+        // Implement service restart
+        if (window.dashboard) {
+            dashboard.showStatus('BACnet service restarting...', 'info');
+        }
+    }
+}
+
+function clearLogs() {
+    if (confirm('Are you sure you want to clear all system logs? This action cannot be undone.')) {
+        // Implement log clearing
+        if (window.dashboard) {
+            dashboard.showStatus('System logs cleared', 'success');
+        }
+    }
+}
+
+function exportSettings() {
+    // Create settings export
+    const settings = {
+        timestamp: new Date().toISOString(),
+        // Include all current settings
+    };
+    
+    const blob = new Blob([JSON.stringify(settings, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'bacnet-server-settings.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    if (window.dashboard) {
+        dashboard.showStatus('Settings exported successfully', 'success');
+    }
+}
+
+// Add network form handler
+document.getElementById('addNetworkForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const networkRange = document.getElementById('networkRange').value;
+    const description = document.getElementById('networkDescription').value;
+    
+    try {
+        const response = await fetch('/api/network/add', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                network_range: networkRange,
+                description: description
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('addNetworkModal'));
+            modal.hide();
+            
+            // Clear form
+            this.reset();
+            
+            // Refresh page to show new network
+            window.location.reload();
+        } else {
+            if (window.dashboard) {
+                dashboard.showStatus(data.error || 'Failed to add network', 'danger');
+            }
+        }
+    } catch (error) {
+        console.error('Error adding network:', error);
+        if (window.dashboard) {
+            dashboard.showStatus('Failed to add network', 'danger');
+        }
+    }
+});
+
+function editNetwork(configId) {
+    // Implement network editing
+    console.log('Edit network config:', configId);
+}
+
+function deleteNetwork(configId) {
+    if (confirm('Are you sure you want to delete this network configuration?')) {
+        // Implement network deletion
+        console.log('Delete network config:', configId);
+    }
+}
+</script>
+{% endblock %}

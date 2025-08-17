@@ -1,0 +1,255 @@
+/* Custom styles for BACnet Dashboard */
+
+/* Override any necessary Bootstrap styles while maintaining theme consistency */
+
+.dashboard-card {
+    transition: transform 0.2s ease-in-out;
+}
+
+.dashboard-card:hover {
+    transform: translateY(-2px);
+}
+
+.object-value {
+    transition: background-color 0.3s ease;
+}
+
+.object-value.value-updated {
+    background-color: var(--bs-success) !important;
+    color: var(--bs-white) !important;
+    border-radius: 0.25rem;
+    padding: 0.25rem;
+}
+
+.chart-container {
+    position: relative;
+    height: 300px;
+    margin-bottom: 1rem;
+}
+
+.device-status-online {
+    color: var(--bs-success);
+}
+
+.device-status-offline {
+    color: var(--bs-secondary);
+}
+
+.real-time-indicator {
+    position: relative;
+}
+
+.real-time-indicator::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: -15px;
+    transform: translateY(-50%);
+    width: 8px;
+    height: 8px;
+    background-color: var(--bs-success);
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% {
+        opacity: 1;
+        transform: translateY(-50%) scale(1);
+    }
+    50% {
+        opacity: 0.5;
+        transform: translateY(-50%) scale(1.2);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(-50%) scale(1);
+    }
+}
+
+.log-entry-error {
+    border-left: 4px solid var(--bs-danger);
+    padding-left: 0.5rem;
+}
+
+.log-entry-success {
+    border-left: 4px solid var(--bs-success);
+    padding-left: 0.5rem;
+}
+
+.object-type-icon {
+    width: 20px;
+    text-align: center;
+    margin-right: 0.5rem;
+}
+
+/* Custom toast positioning */
+.toast-container {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 1055;
+}
+
+/* Sidebar for navigation */
+.sidebar {
+    min-height: 100vh;
+    background-color: var(--bs-dark);
+}
+
+.sidebar .nav-link {
+    color: var(--bs-light);
+    padding: 0.75rem 1rem;
+    border-radius: 0;
+    transition: all 0.2s ease;
+}
+
+.sidebar .nav-link:hover,
+.sidebar .nav-link.active {
+    background-color: var(--bs-primary);
+    color: var(--bs-white);
+}
+
+.sidebar .nav-link i {
+    margin-right: 0.5rem;
+    width: 20px;
+    text-align: center;
+}
+
+/* Main content area */
+.main-content {
+    margin-left: 0;
+    transition: margin-left 0.3s ease;
+}
+
+@media (min-width: 768px) {
+    .main-content {
+        margin-left: 250px;
+    }
+}
+
+/* Status indicators */
+.status-indicator {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 0.5rem;
+}
+
+.status-indicator.online {
+    background-color: var(--bs-success);
+    box-shadow: 0 0 0 2px var(--bs-success-bg);
+}
+
+.status-indicator.offline {
+    background-color: var(--bs-secondary);
+}
+
+/* Device cards responsive grid */
+.devices-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1rem;
+}
+
+/* Loading states */
+.loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+.loading::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 20px;
+    height: 20px;
+    border: 2px solid var(--bs-secondary);
+    border-top: 2px solid var(--bs-primary);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: translate(-50%, -50%) rotate(0deg); }
+    100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+/* Table enhancements */
+.table-hover tbody tr:hover {
+    background-color: var(--bs-light);
+}
+
+/* Modal enhancements */
+.modal-header {
+    border-bottom: 1px solid var(--bs-border-color);
+}
+
+.modal-footer {
+    border-top: 1px solid var(--bs-border-color);
+}
+
+/* Form enhancements */
+.form-control:focus {
+    border-color: var(--bs-primary);
+    box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
+}
+
+/* Button enhancements */
+.btn {
+    transition: all 0.2s ease;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+
+/* Stats cards */
+.stats-card {
+    background: linear-gradient(135deg, var(--bs-primary), var(--bs-primary-dark));
+    color: var(--bs-white);
+}
+
+.stats-card .stats-number {
+    font-size: 2rem;
+    font-weight: bold;
+}
+
+.stats-card .stats-label {
+    opacity: 0.8;
+    font-size: 0.875rem;
+}
+
+/* Chart styling */
+.chart-wrapper {
+    background-color: var(--bs-body-bg);
+    border: 1px solid var(--bs-border-color);
+    border-radius: var(--bs-border-radius);
+    padding: 1rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+    .main-content {
+        margin-left: 0;
+    }
+    
+    .sidebar {
+        position: fixed;
+        left: -250px;
+        width: 250px;
+        transition: left 0.3s ease;
+        z-index: 1050;
+    }
+    
+    .sidebar.show {
+        left: 0;
+    }
+    
+    .devices-grid {
+        grid-template-columns: 1fr;
+    }
+}

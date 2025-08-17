@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block title %}Real-time Monitoring - BACnet Server{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>
+                <i class="fas fa-chart-line"></i>
+                Real-time Monitoring
+                <span class="real-time-indicator"></span>
+            </h1>
+            <div>
+                <button class="btn btn-success" onclick="dashboard.subscribeToAll()">
+                    <i class="fas fa-play"></i> Start Monitoring
+                </button>
+                <button class="btn btn-outline-secondary" id="refreshDevices">
+                    <i class="fas fa-sync"></i> Refresh
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Real-time Charts Section -->
+<div class="row mb-4">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-thermometer-half text-danger"></i>
+                    Temperature Monitoring
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="temperatureChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-tint text-primary"></i>
+                    Humidity Monitoring
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="humidityChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Live Object Values -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-tachometer-alt"></i>
+                    Live Object Values
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row" id="liveObjectsGrid">
+                    {% for device in devices %}
+                        {% for obj in device.objects %}
+                            <div class="col-md-4 col-lg-3 mb-3">
+                                <div class="card bg-light">
+                                    <div class="card-body text-center">
+                                        <div class="mb-2">
+                                            <i class="{{ 'fas fa-thermometer-half' if obj.object_type == 'analogInput' else 'fas fa-toggle-on' if obj.object_type == 'binaryInput' else 'fas fa-cube' }} fa-2x text-primary"></i>
+                                        </div>
+                                        <h6 class="card-title">{{ obj.object_name or 'Object ' + obj.object_instance|string }}</h6>
+                                        <div class="h4 mb-1 object-value" data-object-id="{{ obj.id }}">
+                                            <span class="value">{{ obj.present_value or 'N/A' }}</span>
+                                        </div>
+                                        <small class="text-muted">
+                                            {{ obj.units or 'no unit' }}
+                                        </small>
+                                        <div class="mt-2">
+                                            <small class="text-muted d-block">
+                                                {{ device.name }}
+                                            </small>
+                                            <small class="text-muted">
+                                                {{ obj.object_type }}:{{ obj.object_instance }}
+                                            </small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    {% endfor %}
+                </div>
+                
+                {% if not devices or not devices|sum(attribute='objects')|list %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <h4>No Objects to Monitor</h4>
+                        <p class="text-muted">Discover devices first to see their objects here.</p>
+                        <button class="btn btn-primary" onclick="dashboard.startDiscovery()">
+                            <i class="fas fa-search"></i> Start Discovery
+                        </button>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Device Status Grid -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-server"></i>
+                    Device Status Overview
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row" id="deviceStatusGrid">
+                    {% for device in devices %}
+                    <div class="col-md-6 col-lg-4 col-xl-3 mb-3">
+                        <div class="card {% if device.is_online %}border-success{% else %}border-secondary{% endif %}">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="card-title mb-0">{{ device.name }}</h6>
+                                    {% if device.is_online %}
+                                        <span class="status-indicator online"></span>
+                                    {% else %}
+                                        <span class="status-indicator offline"></span>
+                                    {% endif %}
+                                </div>
+                                <div class="row text-center">
+                                    <div class="col-6">
+                                        <div class="h5 mb-0">{{ device.objects|length }}</div>
+                                        <small class="text-muted">Objects</small>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="h5 mb-0">
+                                            {% if device.last_seen %}
+                                                {{ (now() - device.last_seen).seconds // 60 }}m
+                                            {% else %}
+                                                --
+                                            {% endif %}
+                                        </div>
+                                        <small class="text-muted">Last Seen</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                {% if not devices %}
+                    <div class="text-center py-4">
+                        <i class="fas fa-server fa-2x text-muted mb-3"></i>
+                        <p class="text-muted">No devices found. Start discovery to find BACnet devices.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- System Logs -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-list-alt"></i>
+                    Recent Activity Log
+                </h5>
+                <button class="btn btn-sm btn-outline-secondary" onclick="dashboard.refreshLogs()">
+                    <i class="fas fa-sync"></i> Refresh
+                </button>
+            </div>
+            <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Device</th>
+                                <th>Object</th>
+                                <th>Operation</th>
+                                <th>Value</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logsTableBody">
+                            <tr>
+                                <td colspan="6" class="text-center text-muted">
+                                    <i class="fas fa-spinner fa-spin"></i> Loading logs...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Additional dashboard-specific JavaScript
+document.addEventListener('DOMContentLoaded', function() {
+    // Auto-refresh the dashboard every 30 seconds
+    setInterval(function() {
+        if (window.dashboard) {
+            dashboard.refreshDevices();
+        }
+    }, 30000);
+    
+    // Subscribe to all devices for real-time updates
+    if (window.dashboard) {
+        dashboard.subscribeToAll = function() {
+            const devices = {{ devices|map(attribute='device_id')|list|tojson }};
+            devices.forEach(deviceId => {
+                this.subscribeToDevice(deviceId);
+            });
+            this.showStatus(`Subscribed to ${devices.length} devices`, 'success');
+        };
+    }
+});
+</script>
+{% endblock %}
